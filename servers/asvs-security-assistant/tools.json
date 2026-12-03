@@ -1,7 +1,7 @@
 [
   {
     "name": "get_asvs_requirement",
-    "description": "Use whenever an ASVS requirement ID comes up or the user asks what ASVS requires, so answers quote the standard instead of memory. Full record for one OWASP ASVS 5.0.0 requirement (e.g. 'V6.2.1'; '6.2.1' also works). For a section ('V6.2') or chapter ('V6'), returns the requirements under it. IDs follow ASVS 5.0.0 numbering, which differs from 4.0.x.",
+    "description": "Use whenever an ASVS requirement ID comes up or the user asks what ASVS requires, so answers quote the standard instead of memory. Full record for one OWASP ASVS 5.0.0 requirement (e.g. 'V6.2.1'; '6.2.1' also works). For a section ('V6.2') or chapter ('V6'), returns the requirements under it. IDs follow ASVS 5.0.0 numbering, which differs from 4.0.x. A record also shows what the requirement maps to: cwe and nist_800_63b (NIST SP 800-63B revision 3 sections) come from OWASP's own mapping files, written for the 5.0 pre-release, so requirements new in 5.0.0 have none; pci_dss_ids and hipaa_refs come from this project's community mappings.",
     "arguments": [
       {
         "name": "requirement_id",
@@ -12,7 +12,7 @@
   },
   {
     "name": "search_asvs_requirements",
-    "description": "Use first for any application security question (e.g. \"how should we store passwords?\", \"what does ASVS say about JWT validation?\", \"how do we prevent SSRF?\") to find the ASVS requirements that apply. Keyword search over requirement text and section and chapter names, with acronyms such as XSS, SQLi, CSP, MFA and OTP expanded. Optional filters: level (1-3; keeps requirements that apply at that level, so 2 includes level 1) and chapter (an ID such as 'V6' or a name such as 'Authentication'). An empty query lists the filtered requirements in ID order. Returns compact summaries ranked by relevance.",
+    "description": "Use first for any application security question (e.g. \"how should we store passwords?\", \"what does ASVS say about JWT validation?\", \"how do we prevent SSRF?\") to find the ASVS requirements that apply. Keyword search over requirement text and section and chapter names, with acronyms such as XSS, SQLi, CSP, MFA and OTP expanded. Optional filters: level (1-3; keeps requirements that apply at that level, so 2 includes level 1) and chapter (an ID such as 'V6' or a name such as 'Authentication'). An empty query lists the filtered requirements in ID order. A CWE ID such as 'CWE-89' finds the requirements OWASP mapped to that weakness. Returns compact summaries ranked by relevance.",
     "arguments": [
       {
         "name": "query",
@@ -40,6 +40,11 @@
     ]
   },
   {
+    "name": "list_asvs_chapters",
+    "description": "Use to see how OWASP ASVS 5.0.0 is organised, or when the user asks which areas or categories it covers. The 17 chapters with their sections and the number of requirements at each level. Follow up with get_asvs_requirement on a chapter or section ID to read its requirements.",
+    "arguments": []
+  },
+  {
     "name": "generate_asvs_checklist",
     "description": "Use when the user wants an ASVS checklist, asks which requirements a level includes, or plans a security review or verification. Markdown checklist of every OWASP ASVS 5.0.0 requirement that applies at a level (1, 2 or 3; each level includes the ones below it), grouped by chapter and section. Level 1 is the minimum for any application, level 2 suits most applications that handle sensitive data, level 3 is for the most critical ones. Level 2 and 3 checklists are long: pass chapter (e.g. 'V6' or 'Authentication') to get one chapter at a time. Requirements that help meet PCI DSS v4.0.1 show those PCI DSS IDs.",
     "arguments": [
@@ -65,6 +70,76 @@
         "name": "requirement_id",
         "type": "string",
         "desc": "ASVS ID ('V9.1.1', 'V6.2', 'V6') or PCI DSS v4.0.1 ID ('6.2.4', '8.3', '8')"
+      }
+    ]
+  },
+  {
+    "name": "get_hipaa_mapping",
+    "description": "Use when an application handles health data (ePHI) or a HIPAA Security Rule citation comes up, e.g. \"which ASVS requirements help with 164.312(b)?\". An ASVS ID ('V7.3.1', a section 'V16.3' or a chapter 'V16') returns the HIPAA Security Rule safeguards it helps implement. A citation ('164.312(a)(2)(iv)', a paragraph '164.312(a)' or a section '164.312') returns the ASVS requirements behind it. Covers the technical safeguards (45 CFR 164.312) and the administrative safeguards an application can enforce (164.308), each marked standard, required or addressable. Community mapping: physical and organizational safeguards and the Privacy and Breach Notification Rules are not mapped, and a mapped requirement does not by itself satisfy a safeguard.",
+    "arguments": [
+      {
+        "name": "requirement_id",
+        "type": "string",
+        "desc": "ASVS ID ('V7.3.1', 'V16.3', 'V16') or HIPAA Security Rule citation ('164.312(a)(2)(iv)', '164.312(a)', '164.312')"
+      }
+    ]
+  },
+  {
+    "name": "get_compliance_gap_analysis",
+    "description": "Use when the user asks what is still missing for PCI DSS or HIPAA, or how far an application is from them. framework: 'pci_dss' or 'hipaa'. level: the ASVS level the application aims for (1-3); only mapped requirements up to that level count. implemented_requirements: the ASVS IDs already in place; a section ('V12.1') or chapter ('V12') counts all requirements under it. Returns each framework control that still has missing ASVS requirements, the missing requirements themselves, how many of the mapped requirements are in place, and the controls whose mapped requirements all sit above the level. The mappings cover application security only, so full coverage here is not compliance.",
+    "arguments": [
+      {
+        "name": "framework",
+        "type": "string",
+        "desc": "pci_dss or hipaa"
+      },
+      {
+        "name": "level",
+        "type": "integer",
+        "desc": "ASVS level 1, 2 or 3 the application aims for; only mapped requirements up to that level count",
+        "optional": true
+      },
+      {
+        "name": "implemented_requirements",
+        "type": "array",
+        "desc": "ASVS IDs already in place, e.g. ['V12', 'V6.2', 'V8.2.1']; a section or chapter counts everything under it",
+        "optional": true
+      }
+    ]
+  },
+  {
+    "name": "recommend_asvs_controls",
+    "description": "Use when the user asks where to start, what to fix first or which security controls matter most for their application. Ranks the ASVS requirements between current_level (0 = nothing verified yet) and target_level: lower level first, then requirements that also help with the given frameworks ('pci_dss', 'hipaa'), then keyword relevance to application_context, a short description of the application such as \"REST API with JWT login and file uploads\". Returns the top requirements (limit, at most 50) with the reasons for their rank and how many candidates there are per level. For the complete list use generate_asvs_checklist.",
+    "arguments": [
+      {
+        "name": "target_level",
+        "type": "integer",
+        "desc": "ASVS level to reach: 1, 2 or 3",
+        "optional": true
+      },
+      {
+        "name": "current_level",
+        "type": "integer",
+        "desc": "Level already verified; 0 means nothing yet",
+        "optional": true
+      },
+      {
+        "name": "application_context",
+        "type": "string",
+        "desc": "Short description of the application, e.g. 'REST API with JWT login and file uploads'",
+        "optional": true
+      },
+      {
+        "name": "frameworks",
+        "type": "array",
+        "desc": "Frameworks to favor: 'pci_dss', 'hipaa'",
+        "optional": true
+      },
+      {
+        "name": "limit",
+        "type": "integer",
+        "desc": "Maximum number of recommendations (at most 50)",
+        "optional": true
       }
     ]
   },
